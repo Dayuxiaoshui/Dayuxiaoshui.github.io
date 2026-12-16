@@ -1,0 +1,6 @@
+---
+title: "搜索"
+layout: "search"
+placeholder: "输入关键词搜索文章与技术笔记..."
+summary: "search"
+---
