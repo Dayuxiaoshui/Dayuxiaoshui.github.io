@@ -16,7 +16,7 @@ TocOpen: true
 
 ## 一、为什么选择这个课题？（研究兴趣与问题理解）
 
-我近期在趋境科技（Approaching.AI）实习及参与开源社区（SGLang、SGLang-Omni、Mooncake、腾讯混元 UniRL、Relax、AReno）的核心工作，都聚焦在 **LLM 强化学习后训练系统（RL Post-Training Systems）** 与 **SGLang 推理/传输引擎** 的交叉地带。在实战中我深刻体会到，当 RL 从单轮推理（如 Math GRPO）演进到 **多轮交互的 Agentic RL（如 Deep Research、SWE-agent、多轮 Tool-use）** 时，系统瓶颈与算法稳定性的矛盾被急剧放大：
+我近期参与开源社区（SGLang、SGLang-Omni、Mooncake、腾讯混元 UniRL、Relax、AReno）的核心工作，都聚焦在 **LLM 强化学习后训练系统（RL Post-Training Systems）** 与 **SGLang 推理/传输引擎** 的交叉地带。在实战中我深刻体会到，当 RL 从单轮推理（如 Math GRPO）演进到 **多轮交互的 Agentic RL（如 Deep Research、SWE-agent、多轮 Tool-use）** 时，系统瓶颈与算法稳定性的矛盾被急剧放大：
 
 1. **多轮交互长尾导致同步采样（Sync / Colocated）效率骤降**：Agentic RL 的每条轨迹包含多轮 `LLM 生成 -> 环境/工具执行 -> 观测拼接`，不同样本的轮数与环境响应时间方差极大。在共卡同步模式下，整个集群必须等待最慢的长尾轨迹完成后才能调用 SGLang `release_memory_occupation()` 切回训练，产生严重的推理尾阶段空闲（Rollout Bubble）。
 2. **异步采样（Async / Disaggregated）引入双层权重版本漂移（Policy Staleness）**：为消除长尾 Bubble 而采用训推分离与异步采样后，不仅存在**轨迹间陈旧度**（样本由旧版本 $v_{t-\tau}$ 生成、在第 $t$ 步训练消费），在多轮 Agentic 场景下还会出现**轨迹内跨轮次版本撕裂**（同一条轨迹前几轮由 $v_k$ 生成，中间触发权重更新后，后几轮由 $v_{k+1}$ 生成）。若缺乏细粒度的样本/Turn 级权重版本追踪与行为策略概率（`behavior_logprobs`）一致性契约，极易引发重要性采样比率失真甚至训练崩溃。
